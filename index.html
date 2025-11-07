@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>几何视界——数学智能实验舱</title>
+    <script src="https://www.desmos.com/api/v1.7/calculator.js?apiKey=dcb31709b452b1cf9dc26972add0fda6"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --accent: #4cc9f0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .main-header {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .main-header h1 {
+            margin: 0;
+            font-size: 2.8rem;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .main-header .subtitle {
+            font-size: 1.2rem;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px 20px;
+            gap: 20px;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            padding: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .panel:hover {
+            transform: translateY(-5px);
+        }
+        
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--accent);
+        }
+        
+        .panel-header h2 {
+            margin: 0;
+            color: var(--primary);
+            font-size: 1.8rem;
+        }
+        
+        .icon {
+            font-size: 2rem;
+            color: var(--secondary);
+        }
+        
+        #calculator {
+            width: 100%;
+            height: 400px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        
+        .control-panel {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .control-panel input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        
+        .control-panel button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+            white-space: nowrap;
+        }
+        
+        .control-panel button:hover {
+            background: var(--secondary);
+        }
+        
+        /* 3D几何体交互教学平台样式 */
+        .viewer-section {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(16, 24, 48, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .controls-section {
+            flex: 0 0 300px;
+            background: rgba(16, 24, 48, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #6dcff6;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-title i {
+            font-size: 1.8rem;
+        }
+        
+        #viewer-container {
+            width: 100%;
+            height: 400px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        .control-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #a0a8d9;
+        }
+        
+        select, button {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(32, 40, 72, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        select:hover, button:hover {
+            background: rgba(42, 50, 82, 0.9);
+            border-color: rgba(109, 207, 246, 0.5);
+        }
+        
+        button {
+            background: linear-gradient(90deg, #ff8a00, #e52e71);
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(229, 46, 113, 0.4);
+        }
+        
+        .properties {
+            background: rgba(32, 40, 72, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .property {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .property:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+        
+        .property-name {
+            color: #a0a8d9;
+        }
+        
+        .property-value {
+            font-weight: 600;
+            color: #6dcff6;
+        }
+        
+        .instructions {
+            margin-top: 25px;
+            padding: 15px;
+            background: rgba(32, 40, 72, 0.5);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .instructions h3 {
+            color: #6dcff6;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        .unfold-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .unfold-controls button {
+            flex: 1;
+        }
+        
+        .unfold-progress {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .unfold-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ff8a00, #e52e71);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        
+        #ai-response {
+            min-height: 150px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            margin-top: 15px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #666;
+        }
+        
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0,0,0,0.1);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        .math-formula {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 3px solid var(--accent);
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+        }
+        
+        /* AI问答部分特定样式 */
+        .ai-input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .ai-input-group input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        
+        .ai-input-group button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+            white-space: nowrap;
+        }
+        
+        .ai-input-group button:hover {
+            background: var(--secondary);
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            .panel {
+                padding: 15px;
+            }
+            
+            .control-panel {
+                flex-direction: column;
+            }
+            
+            .ai-input-group {
+                flex-direction: column;
+            }
+            
+            .content {
+                flex-direction: column;
+            }
+            
+            .controls-section {
+                flex: 1;
+            }
+            
+            .main-header h1 {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="main-header">
+        <h1>几何视界——数学智能实验舱</h1>
+        <div class="subtitle">探索数学之美，体验智能学习</div>
+    </header>
+    
+    <div class="container">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="icon">📐</div>
+                <h2>平面几何</h2>
+            </div>
+            <div id="calculator"></div>
+            <div class="control-panel">
+                <input type="text" id="equation-input" placeholder="输入方程（如 y=sin(x)）">
+                <button onclick="addExpression()">添加图形</button>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="panel-header">
+                <div class="icon">📦</div>
+                <h2>3D几何体交互教学平台</h2>
+            </div>
+            
+            <div class="content">
+                <section class="viewer-section">
+                    <h2 class="section-title">
+                        <i>🔮</i> 3D几何体查看器
+                    </h2>
+                    <div id="viewer-container"></div>
+                    
+                    <div class="properties">
+                        <h3>几何属性</h3>
+                        <div class="property">
+                            <span class="property-name">几何体类型:</span>
+                            <span class="property-value" id="shape-type">立方体</span>
+                        </div>
+                        <div class="property">
+                            <span class="property-name">顶点数:</span>
+                            <span class="property-value" id="vertices">8</span>
+                        </div>
+                        <div class="property">
+                            <span class="property-name">面数:</span>
+                            <span class="property-value" id="faces">6</span>
+                        </div>
+                    </div>
+                </section>
+                
+                <section class="controls-section">
+                    <h2 class="section-title">
+                        <i>⚙️</i> 控制面板
+                    </h2>
+                    
+                    <div class="control-group">
+                        <label class="control-label">选择几何体</label>
+                        <select id="shape-selector">
+                            <option value="cube">立方体</option>
+                            <option value="sphere">球体</option>
+                            <option value="cylinder">圆柱体</option>
+                            <option value="cone">圆锥体</option>
+                            <option value="frustum">圆台</option>
+                            <option value="pyramid">四棱锥</option>
+                            <option value="triangularPyramid">三棱锥</option>
+                            <option value="torus">圆环体</option>
+                            <option value="dodecahedron">十二面体</option>
+                            <option value="icosahedron">二十面体</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label class="control-label">几何体颜色</label>
+                        <select id="color-selector">
+                            <option value="0x4CAF50">绿色</option>
+                            <option value="0x2196F3" selected>蓝色</option>
+                            <option value="0xFF9800">橙色</option>
+                            <option value="0xE91E63">粉色</option>
+                            <option value="0x9C27B0">紫色</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label class="control-label">显示模式</label>
+                        <select id="display-mode">
+                            <option value="solid" selected>实体模式</option>
+                            <option value="wireframe">线框模式</option>
+                            <option value="point">点模式</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label class="control-label">展开控制</label>
+                        <div class="unfold-controls">
+                            <button id="unfold-shape">展开图形</button>
+                            <button id="fold-shape">折叠图形</button>
+                        </div>
+                        <div class="unfold-progress">
+                            <div class="unfold-progress-bar" id="unfold-progress-bar"></div>
+                        </div>
+                    </div>
+                    
+                    <button id="reset-view">重置视图</button>
+                    <button id="toggle-rotation">暂停旋转</button>
+                    
+                    <div class="instructions">
+                        <h3><i>💡</i> 使用说明</h3>
+                        <ul>
+                            <li><strong>旋转视图:</strong> 鼠标左键拖动</li>
+                            <li><strong>缩放:</strong> 鼠标滚轮</li>
+                            <li><strong>平移:</strong> 鼠标右键拖动</li>
+                            <li><strong>选择几何体:</strong> 使用下拉菜单切换不同几何体</li>
+                            <li><strong>展开图形:</strong> 点击"展开图形"按钮查看几何体的展开状态</li>
+                            <li><strong>暂停旋转:</strong> 点击"暂停旋转"按钮停止自动旋转</li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="panel-header">
+                <div class="icon">💡</div>
+                <h2>AI数学问答</h2>
+            </div>
+            <div class="ai-input-group">
+                <input type="text" id="ai-question" placeholder="输入数学问题（如 勾股定理是什么？）" onkeypress="handleKeyPress(event)">
+                <button onclick="askAI()">🤖 提问</button>
+            </div>
+            <div id="ai-response">
+                等待您的第一个问题...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 平面几何部分
+        const elt = document.getElementById('calculator');
+        const calculator = Desmos.GraphingCalculator(elt, {
+            keypad: true,
+            expressions: true,
+            lockViewport: true
+        });
+
+        function addExpression() {
+            const equation = document.getElementById('equation-input').value;
+            if (!equation) return;
+            
+            const paramMatch = equation.match(/[a-z]\s*=/i);
+            if (paramMatch) {
+                const param = paramMatch[0].trim().replace('=', '');
+                calculator.setExpression({
+                    id: `slider-${param}`,
+                    latex: `${param} = 1`,
+                    sliderBounds: { min: -10, max: 10 }
+                });
+            }
+            
+            calculator.setExpression({
+                id: `graph-${Date.now()}`,
+                latex: equation
+            });
+            
+            document.getElementById('equation-input').value = '';
+        }
+
+        calculator.setExpression({ id: 'graph1', latex: 'y=x^2' });
+        calculator.setExpression({ 
+            id: 'graph2', 
+            latex: 'y=ax+b',
+            parametric: true 
+        });
+
+        // 3D几何体交互教学平台部分
+        let scene, camera, renderer, controls;
+        let currentShape = null;
+        let originalShape = null;
+        let unfoldedShape = null;
+        let autoRotate = true;
+        let isUnfolded = false;
+        let animationInProgress = false;
+        
+        // 几何体属性数据
+        const shapeProperties = {
+            cube: {
+                name: "立方体",
+                vertices: 8,
+                faces: 6
+            },
+            sphere: {
+                name: "球体",
+                vertices: 0,
+                faces: 0
+            },
+            cylinder: {
+                name: "圆柱体",
+                vertices: 0,
+                faces: 3
+            },
+            cone: {
+                name: "圆锥体",
+                vertices: 1,
+                faces: 2
+            },
+            frustum: {
+                name: "圆台",
+                vertices: 0,
+                faces: 3
+            },
+            pyramid: {
+                name: "四棱锥",
+                vertices: 5,
+                faces: 5
+            },
+            triangularPyramid: {
+                name: "三棱锥",
+                vertices: 4,
+                faces: 4
+            },
+            torus: {
+                name: "圆环体",
+                vertices: 0,
+                faces: 0
+            },
+            dodecahedron: {
+                name: "十二面体",
+                vertices: 20,
+                faces: 12
+            },
+            icosahedron: {
+                name: "二十面体",
+                vertices: 12,
+                faces: 20
+            }
+        };
+        
+        // 初始化函数
+        function initThree() {
+            // 创建场景
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+            
+            // 创建相机
+            camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+            camera.position.z = 5;
+            
+            // 创建渲染器
+            const container = document.getElementById('viewer-container');
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+            
+            // 添加轨道控制器
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.autoRotate = autoRotate;
+            controls.autoRotateSpeed = 1.0;
+            
+            // 添加光源
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 7);
+            scene.add(directionalLight);
+            
+            // 创建初始几何体（立方体）
+            createShape('cube');
+            
+            // 添加窗口大小调整监听
+            window.addEventListener('resize', onWindowResize);
+            
+            // 设置UI事件监听
+            setupEventListeners();
+            
+            // 开始动画循环
+            animate();
+        }
+        
+        // 创建几何体
+        function createShape(shapeType) {
+            // 移除当前几何体
+            if (currentShape) {
+                scene.remove(currentShape);
+            }
+            
+            // 如果存在展开的几何体，也移除
+            if (unfoldedShape) {
+                scene.remove(unfoldedShape);
+                unfoldedShape = null;
+            }
+            
+            isUnfolded = false;
+            animationInProgress = false;
+            
+            let geometry, material;
+            const color = parseInt(document.getElementById('color-selector').value);
+            const displayMode = document.getElementById('display-mode').value;
+            
+            // 根据类型创建几何体
+            switch(shapeType) {
+                case 'cube':
+                    geometry = new THREE.BoxGeometry(2, 2, 2);
+                    break;
+                case 'sphere':
+                    geometry = new THREE.SphereGeometry(1.5, 32, 32);
+                    break;
+                case 'cylinder':
+                    geometry = new THREE.CylinderGeometry(1, 1, 2, 32);
+                    break;
+                case 'cone':
+                    geometry = new THREE.ConeGeometry(1.5, 2, 32);
+                    break;
+                case 'frustum':
+                    geometry = new THREE.CylinderGeometry(1, 1.5, 2, 32);
+                    break;
+                case 'pyramid':
+                    geometry = new THREE.ConeGeometry(1.5, 2, 4);
+                    break;
+                case 'triangularPyramid':
+                    geometry = createTriangularPyramidGeometry();
+                    break;
+                case 'torus':
+                    geometry = new THREE.TorusGeometry(1.5, 0.5, 16, 100);
+                    break;
+                case 'dodecahedron':
+                    geometry = new THREE.DodecahedronGeometry(1.5);
+                    break;
+                case 'icosahedron':
+                    geometry = new THREE.IcosahedronGeometry(1.5);
+                    break;
+            }
+            
+            // 根据显示模式设置材质
+            if (displayMode === 'wireframe') {
+                material = new THREE.MeshBasicMaterial({ 
+                    color: color, 
+                    wireframe: true 
+                });
+            } else if (displayMode === 'point') {
+                material = new THREE.PointsMaterial({ 
+                    color: color, 
+                    size: 0.05 
+                });
+                currentShape = new THREE.Points(geometry, material);
+            } else {
+                material = new THREE.MeshPhongMaterial({ 
+                    color: color, 
+                    shininess: 100,
+                    flatShading: true
+                });
+                currentShape = new THREE.Mesh(geometry, material);
+            }
+            
+            if (displayMode !== 'point') {
+                currentShape = new THREE.Mesh(geometry, material);
+            }
+            
+            scene.add(currentShape);
+            originalShape = currentShape.clone();
+            
+            // 更新属性显示
+            updateProperties(shapeType);
+        }
+        
+        // 创建三棱锥几何体
+        function createTriangularPyramidGeometry() {
+            const geometry = new THREE.BufferGeometry();
+            
+            // 三棱锥的四个顶点
+            const vertices = new Float32Array([
+                0, 1, 0,    // 顶部顶点
+                -1, -1, 1,  // 底部顶点1
+                1, -1, 1,   // 底部顶点2
+                0, -1, -1   // 底部顶点3
+            ]);
+            
+            // 四个面的索引
+            const indices = [
+                0, 1, 2,  // 前面
+                0, 2, 3,  // 右面
+                0, 3, 1,  // 左面
+                1, 3, 2   // 底面
+            ];
+            
+            geometry.setIndex(indices);
+            geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+            geometry.computeVertexNormals();
+            
+            return geometry;
+        }
+        
+        // 展开几何体
+        function unfoldShape() {
+            if (isUnfolded || animationInProgress) return;
+            
+            const shapeType = document.getElementById('shape-selector').value;
+            const color = parseInt(document.getElementById('color-selector').value);
+            
+            // 根据几何体类型执行不同的展开逻辑
+            switch(shapeType) {
+                case 'cube':
+                    unfoldCube(color);
+                    break;
+                case 'triangularPyramid':
+                    unfoldTriangularPyramid(color);
+                    break;
+                case 'pyramid':
+                    unfoldPyramid(color);
+                    break;
+                case 'cylinder':
+                    unfoldCylinder(color);
+                    break;
+                case 'cone':
+                    unfoldCone(color);
+                    break;
+                case 'frustum':
+                    unfoldFrustum(color);
+                    break;
+                default:
+                    alert('该几何体的展开功能正在开发中...');
+                    return;
+            }
+        }
+        
+        // 折叠几何体
+        function foldShape() {
+            if (!isUnfolded || animationInProgress) return;
+            
+            // 隐藏展开的几何体
+            if (unfoldedShape) {
+                scene.remove(unfoldedShape);
+                unfoldedShape = null;
+            }
+            
+            // 显示原始几何体
+            if (currentShape) {
+                scene.remove(currentShape);
+            }
+            
+            currentShape = originalShape.clone();
+            scene.add(currentShape);
+            isUnfolded = false;
+            
+            // 更新进度条
+            document.getElementById('unfold-progress-bar').style.width = '0%';
+        }
+        
+        // 展开立方体
+        function unfoldCube(color) {
+            animationInProgress = true;
+            isUnfolded = true;
+            
+            // 创建展开的立方体面
+            const group = new THREE.Group();
+            const material = new THREE.MeshPhongMaterial({ 
+                color: color, 
+                shininess: 100,
+                side: THREE.DoubleSide
+            });
+            
+            // 创建六个面
+            const faces = [];
+            const faceGeometries = [
+                new THREE.PlaneGeometry(2, 2), // 前面
+                new THREE.PlaneGeometry(2, 2), // 后面
+                new THREE.PlaneGeometry(2, 2), // 左面
+                new THREE.PlaneGeometry(2, 2), // 右面
+                new THREE.PlaneGeometry(2, 2), // 上面
+                new THREE.PlaneGeometry(2, 2)  // 下面
+            ];
+            
+            // 设置面的初始位置（立方体状态）
+            const initialPositions = [
+                new THREE.Vector3(0, 0, 1),   // 前面
+                new THREE.Vector3(0, 0, -1),  // 后面
+                new THREE.Vector3(-1, 0, 0),  // 左面
+                new THREE.Vector3(1, 0, 0),   // 右面
+                new THREE.Vector3(0, 1, 0),   // 上面
+                new THREE.Vector3(0, -1, 0)   // 下面
+            ];
+            
+            // 设置面的初始旋转
+            const initialRotations = [
+                new THREE.Euler(0, 0, 0),           // 前面
+                new THREE.Euler(0, Math.PI, 0),     // 后面
+                new THREE.Euler(0, -Math.PI/2, 0),  // 左面
+                new THREE.Euler(0, Math.PI/2, 0),   // 右面
+                new THREE.Euler(-Math.PI/2, 0, 0),  // 上面
+                new THREE.Euler(Math.PI/2, 0, 0)    // 下面
+            ];
+            
+            // 创建面并设置初始位置和旋转
+            for (let i = 0; i < 6; i++) {
+                const face = new THREE.Mesh(faceGeometries[i], material);
+                face.position.copy(initialPositions[i]);
+                face.rotation.copy(initialRotations[i]);
+                face.userData.initialPosition = initialPositions[i].clone();
+                face.userData.initialRotation = initialRotations[i].clone();
+                faces.push(face);
+                group.add(face);
+            }
+            
+            // 设置展开后的目标位置（展开成十字形）
+            const targetPositions = [
+                new THREE.Vector3(0, 0, 0),    // 前面 - 中间
+                new THREE.Vector3(0, 0, 0),    // 后面 - 中间
+                new THREE.Vector3(-2, 0, 0),   // 左面 - 左边
+                new THREE.Vector3(2, 0, 0),    // 右面 - 右边
+                new THREE.Vector3(0, 2, 0),    // 上面 - 上边
+                new THREE.Vector3(0, -2, 0)    // 下面 - 下边
+            ];
+            
+            // 设置展开后的目标旋转
+            const targetRotations = [
+                new THREE.Euler(0, 0, 0),      // 前面
+                new THREE.Euler(0, 0, 0),      // 后面
+                new THREE.Euler(0, 0, 0),      // 左面
+                new THREE.Euler(0, 0, 0),      // 右面
+                new THREE.Euler(0, 0, 0),      // 上面
+                new THREE.Euler(0, 0, 0)       // 下面
+            ];
+            
+            // 隐藏原始几何体
+            scene.remove(currentShape);
+            
+            // 添加展开的几何体到场景
+            scene.add(group);
+            unfoldedShape = group;
+            
+            // 执行展开动画
+            const duration = 1500; // 动画持续时间（毫秒）
+            const startTime = Date.now();
+            
+            function animateUnfold() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // 更新进度条
+                document.getElementById('unfold-progress-bar').style.width = `${progress * 100}%`;
+                
+                // 更新每个面的位置和旋转
+                for (let i = 0; i < faces.length; i++) {
+                    const face = faces[i];
+                    
+                    // 插值计算当前位置
+                    face.position.lerpVectors(
+                        face.userData.initialPosition,
+                        targetPositions[i],
+                        progress
+                    );
+                    
+                    // 插值计算当前旋转
+                    face.rotation.x = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.x,
+                        targetRotations[i].x,
+                        progress
+                    );
+                    face.rotation.y = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.y,
+                        targetRotations[i].y,
+                        progress
+                    );
+                    face.rotation.z = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.z,
+                        targetRotations[i].z,
+                        progress
+                    );
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateUnfold);
+                } else {
+                    animationInProgress = false;
+                }
+            }
+            
+            animateUnfold();
+        }
+        
+        // 展开三棱锥 - 固定底面，侧面往两边展开
+        function unfoldTriangularPyramid(color) {
+            animationInProgress = true;
+            isUnfolded = true;
+            
+            // 创建展开的三棱锥面
+            const group = new THREE.Group();
+            const material = new THREE.MeshPhongMaterial({ 
+                color: color, 
+                shininess: 100,
+                side: THREE.DoubleSide
+            });
+            
+            // 创建四个面
+            const faces = [];
+            
+            // 底面（等边三角形）
+            const baseGeometry = createTriangleGeometry(1.5);
+            const base = new THREE.Mesh(baseGeometry, material);
+            base.position.set(0, -1, 0);
+            base.rotation.x = -Math.PI / 2;
+            base.userData.initialPosition = new THREE.Vector3(0, -1, 0);
+            base.userData.initialRotation = new THREE.Euler(-Math.PI/2, 0, 0);
+            faces.push(base);
+            group.add(base);
+            
+            // 三个侧面（三角形）
+            for (let i = 0; i < 3; i++) {
+                const sideGeometry = createTriangleGeometry(1.5);
+                const side = new THREE.Mesh(sideGeometry, material);
+                
+                // 设置初始位置和旋转
+                const angle = (i * 2 * Math.PI) / 3;
+                const height = 1.2;
+                side.position.set(
+                    Math.cos(angle) * 0.8,
+                    0,
+                    Math.sin(angle) * 0.8
+                );
+                side.rotation.y = angle;
+                side.rotation.x = Math.PI / 3;
+                
+                side.userData.initialPosition = side.position.clone();
+                side.userData.initialRotation = side.rotation.clone();
+                faces.push(side);
+                group.add(side);
+            }
+            
+            // 设置展开后的目标位置 - 固定底面，侧面往两边展开
+            const targetPositions = [
+                new THREE.Vector3(0, -2, 0),   // 底面 - 下方
+                new THREE.Vector3(0, 1, -1.5), // 侧面1 - 上方偏左
+                new THREE.Vector3(-1.5, 1, 1), // 侧面2 - 上方偏右
+                new THREE.Vector3(1.5, 1, 1)   // 侧面3 - 上方偏右
+            ];
+            
+            // 设置展开后的目标旋转 - 所有面都平铺
+            const targetRotations = [
+                new THREE.Euler(0, 0, 0),      // 底面
+                new THREE.Euler(0, 0, 0),      // 侧面1
+                new THREE.Euler(0, 0, 0),      // 侧面2
+                new THREE.Euler(0, 0, 0)       // 侧面3
+            ];
+            
+            // 隐藏原始几何体
+            scene.remove(currentShape);
+            
+            // 添加展开的几何体到场景
+            scene.add(group);
+            unfoldedShape = group;
+            
+            // 执行展开动画
+            const duration = 1500;
+            const startTime = Date.now();
+            
+            function animateUnfold() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // 更新进度条
+                document.getElementById('unfold-progress-bar').style.width = `${progress * 100}%`;
+                
+                // 更新每个面的位置和旋转
+                for (let i = 0; i < faces.length; i++) {
+                    const face = faces[i];
+                    
+                    // 插值计算当前位置
+                    face.position.lerpVectors(
+                        face.userData.initialPosition,
+                        targetPositions[i],
+                        progress
+                    );
+                    
+                    // 插值计算当前旋转
+                    face.rotation.x = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.x,
+                        targetRotations[i].x,
+                        progress
+                    );
+                    face.rotation.y = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.y,
+                        targetRotations[i].y,
+                        progress
+                    );
+                    face.rotation.z = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.z,
+                        targetRotations[i].z,
+                        progress
+                    );
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateUnfold);
+                } else {
+                    animationInProgress = false;
+                }
+            }
+            
+            animateUnfold();
+        }
+        
+        // 创建三角形几何体
+        function createTriangleGeometry(size) {
+            const geometry = new THREE.BufferGeometry();
+            const vertices = new Float32Array([
+                0, size, 0,
+                -size, -size, 0,
+                size, -size, 0
+            ]);
+            geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+            geometry.setIndex([0, 1, 2]);
+            geometry.computeVertexNormals();
+            return geometry;
+        }
+        
+        // 创建扇形几何体
+        function createSectorGeometry(radius, angle, segments) {
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const indices = [];
+            
+            // 中心点
+            vertices.push(0, 0, 0);
+            
+            // 圆弧上的点
+            for (let i = 0; i <= segments; i++) {
+                const currentAngle = (i / segments) * angle - angle/2;
+                const x = Math.cos(currentAngle) * radius;
+                const y = Math.sin(currentAngle) * radius;
+                vertices.push(x, y, 0);
+            }
+            
+            // 创建三角形索引
+            for (let i = 1; i <= segments; i++) {
+                indices.push(0, i, i+1);
+            }
+            
+            geometry.setIndex(indices);
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.computeVertexNormals();
+            
+            return geometry;
+        }
+        
+        // 创建扇环几何体
+        function createAnnularSectorGeometry(innerRadius, outerRadius, angle, segments) {
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const indices = [];
+            
+            // 内圆弧和外圆弧上的点
+            for (let i = 0; i <= segments; i++) {
+                const currentAngle = (i / segments) * angle - angle/2;
+                const cos = Math.cos(currentAngle);
+                const sin = Math.sin(currentAngle);
+                
+                // 内圆弧点
+                vertices.push(cos * innerRadius, sin * innerRadius, 0);
+                // 外圆弧点
+                vertices.push(cos * outerRadius, sin * outerRadius, 0);
+            }
+            
+            // 创建三角形索引
+            for (let i = 0; i < segments; i++) {
+                const innerStart = i * 2;
+                const innerEnd = (i + 1) * 2;
+                const outerStart = i * 2 + 1;
+                const outerEnd = (i + 1) * 2 + 1;
+                
+                // 第一个三角形
+                indices.push(innerStart, outerStart, innerEnd);
+                // 第二个三角形
+                indices.push(outerStart, outerEnd, innerEnd);
+            }
+            
+            geometry.setIndex(indices);
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.computeVertexNormals();
+            
+            return geometry;
+        }
+        
+        // 展开四棱锥
+        function unfoldPyramid(color) {
+            // 类似三棱锥的展开逻辑，但使用4个侧面
+            animationInProgress = true;
+            isUnfolded = true;
+            
+            const group = new THREE.Group();
+            const material = new THREE.MeshPhongMaterial({ 
+                color: color, 
+                shininess: 100,
+                side: THREE.DoubleSide
+            });
+            
+            const faces = [];
+            
+            // 底面（正方形）
+            const baseGeometry = new THREE.PlaneGeometry(3, 3);
+            const base = new THREE.Mesh(baseGeometry, material);
+            base.position.set(0, -1, 0);
+            base.rotation.x = -Math.PI / 2;
+            base.userData.initialPosition = new THREE.Vector3(0, -1, 0);
+            base.userData.initialRotation = new THREE.Euler(-Math.PI/2, 0, 0);
+            faces.push(base);
+            group.add(base);
+            
+            // 四个侧面（三角形）
+            for (let i = 0; i < 4; i++) {
+                const sideGeometry = createTriangleGeometry(1.5);
+                const side = new THREE.Mesh(sideGeometry, material);
+                
+                const angle = (i * Math.PI) / 2;
+                side.position.set(
+                    Math.cos(angle) * 1.2,
+                    0.5,
+                    Math.sin(angle) * 1.2
+                );
+                side.rotation.y = angle;
+                side.rotation.x = Math.PI / 4;
+                
+                side.userData.initialPosition = side.position.clone();
+                side.userData.initialRotation = side.rotation.clone();
+                faces.push(side);
+                group.add(side);
+            }
+            
+            // 设置展开后的目标位置
+            const targetPositions = [
+                new THREE.Vector3(0, -2, 0),   // 底面
+                new THREE.Vector3(0, 1.5, -2), // 侧面1
+                new THREE.Vector3(-2, 1.5, 0), // 侧面2
+                new THREE.Vector3(0, 1.5, 2),  // 侧面3
+                new THREE.Vector3(2, 1.5, 0)   // 侧面4
+            ];
+            
+            const targetRotations = [
+                new THREE.Euler(0, 0, 0),
+                new THREE.Euler(0, 0, 0),
+                new THREE.Euler(0, 0, 0),
+                new THREE.Euler(0, 0, 0),
+                new THREE.Euler(0, 0, 0)
+            ];
+            
+            scene.remove(currentShape);
+            scene.add(group);
+            unfoldedShape = group;
+            
+            const duration = 1500;
+            const startTime = Date.now();
+            
+            function animateUnfold() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                document.getElementById('unfold-progress-bar').style.width = `${progress * 100}%`;
+                
+                for (let i = 0; i < faces.length; i++) {
+                    const face = faces[i];
+                    
+                    face.position.lerpVectors(
+                        face.userData.initialPosition,
+                        targetPositions[i],
+                        progress
+                    );
+                    
+                    face.rotation.x = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.x,
+                        targetRotations[i].x,
+                        progress
+                    );
+                    face.rotation.y = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.y,
+                        targetRotations[i].y,
+                        progress
+                    );
+                    face.rotation.z = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.z,
+                        targetRotations[i].z,
+                        progress
+                    );
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateUnfold);
+                } else {
+                    animationInProgress = false;
+                }
+            }
+            
+            animateUnfold();
+        }
+        
+        // 展开圆柱体
+        function unfoldCylinder(color) {
+            animationInProgress = true;
+            isUnfolded = true;
+            
+            const group = new THREE.Group();
+            const material = new THREE.MeshPhongMaterial({ 
+                color: color, 
+                shininess: 100,
+                side: THREE.DoubleSide
+            });
+            
+            const faces = [];
+            
+            // 圆柱体顶部
+            const topGeometry = new THREE.CircleGeometry(1, 32);
+            const top = new THREE.Mesh(topGeometry, material);
+            top.position.set(0, 1, 0);
+            top.rotation.x = -Math.PI / 2;
+            top.userData.initialPosition = new THREE.Vector3(0, 1, 0);
+            top.userData.initialRotation = new THREE.Euler(-Math.PI/2, 0, 0);
+            faces.push(top);
+            group.add(top);
+            
+            // 圆柱体底部
+            const bottomGeometry = new THREE.CircleGeometry(1, 32);
+            const bottom = new THREE.Mesh(bottomGeometry, material);
+            bottom.position.set(0, -1, 0);
+            bottom.rotation.x = Math.PI / 2;
+            bottom.userData.initialPosition = new THREE.Vector3(0, -1, 0);
+            bottom.userData.initialRotation = new THREE.Euler(Math.PI/2, 0, 0);
+            faces.push(bottom);
+            group.add(bottom);
+            
+            // 圆柱体侧面 - 矩形
+            const sideGeometry = new THREE.PlaneGeometry(2 * Math.PI, 2); // 宽度为圆周长，高度为圆柱高
+            const side = new THREE.Mesh(sideGeometry, material);
+            side.position.set(0, 0, 1);
+            side.userData.initialPosition = new THREE.Vector3(0, 0, 1);
+            side.userData.initialRotation = new THREE.Euler(0, 0, 0);
+            faces.push(side);
+            group.add(side);
+            
+            // 设置展开后的目标位置
+            const targetPositions = [
+                new THREE.Vector3(0, 2, 0),    // 顶部
+                new THREE.Vector3(0, -2, 0),   // 底部
+                new THREE.Vector3(0, 0, 0)     // 侧面
+            ];
+            
+            const targetRotations = [
+                new THREE.Euler(0, 0, 0),      // 顶部
+                new THREE.Euler(0, 0, 0),      // 底部
+                new THREE.Euler(0, 0, 0)       // 侧面
+            ];
+            
+            scene.remove(currentShape);
+            scene.add(group);
+            unfoldedShape = group;
+            
+            const duration = 1500;
+            const startTime = Date.now();
+            
+            function animateUnfold() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                document.getElementById('unfold-progress-bar').style.width = `${progress * 100}%`;
+                
+                for (let i = 0; i < faces.length; i++) {
+                    const face = faces[i];
+                    
+                    face.position.lerpVectors(
+                        face.userData.initialPosition,
+                        targetPositions[i],
+                        progress
+                    );
+                    
+                    face.rotation.x = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.x,
+                        targetRotations[i].x,
+                        progress
+                    );
+                    face.rotation.y = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.y,
+                        targetRotations[i].y,
+                        progress
+                    );
+                    face.rotation.z = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.z,
+                        targetRotations[i].z,
+                        progress
+                    );
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateUnfold);
+                } else {
+                    animationInProgress = false;
+                }
+            }
+            
+            animateUnfold();
+        }
+        
+        // 展开圆锥体 - 侧面展开为扇形
+        function unfoldCone(color) {
+            animationInProgress = true;
+            isUnfolded = true;
+            
+            const group = new THREE.Group();
+            const material = new THREE.MeshPhongMaterial({ 
+                color: color, 
+                shininess: 100,
+                side: THREE.DoubleSide
+            });
+            
+            const faces = [];
+            
+            // 圆锥体底部
+            const bottomGeometry = new THREE.CircleGeometry(1.5, 32);
+            const bottom = new THREE.Mesh(bottomGeometry, material);
+            bottom.position.set(0, -1, 0);
+            bottom.rotation.x = Math.PI / 2;
+            bottom.userData.initialPosition = new THREE.Vector3(0, -1, 0);
+            bottom.userData.initialRotation = new THREE.Euler(Math.PI/2, 0, 0);
+            faces.push(bottom);
+            group.add(bottom);
+            
+            // 圆锥体侧面 - 扇形
+            const slantHeight = Math.sqrt(1.5*1.5 + 2*2); // 母线长
+            const sectorAngle = (1.5 / slantHeight) * 2 * Math.PI; // 扇形角度
+            const sideGeometry = createSectorGeometry(slantHeight, sectorAngle, 32);
+            const side = new THREE.Mesh(sideGeometry, material);
+            side.position.set(0, 0, 0);
+            side.userData.initialPosition = new THREE.Vector3(0, 0, 0);
+            side.userData.initialRotation = new THREE.Euler(0, 0, 0);
+            faces.push(side);
+            group.add(side);
+            
+            // 设置展开后的目标位置
+            const targetPositions = [
+                new THREE.Vector3(0, -2, 0),   // 底部
+                new THREE.Vector3(0, 1, 0)     // 侧面（扇形）
+            ];
+            
+            const targetRotations = [
+                new THREE.Euler(0, 0, 0),      // 底部
+                new THREE.Euler(0, 0, 0)       // 侧面
+            ];
+            
+            scene.remove(currentShape);
+            scene.add(group);
+            unfoldedShape = group;
+            
+            const duration = 1500;
+            const startTime = Date.now();
+            
+            function animateUnfold() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                document.getElementById('unfold-progress-bar').style.width = `${progress * 100}%`;
+                
+                for (let i = 0; i < faces.length; i++) {
+                    const face = faces[i];
+                    
+                    face.position.lerpVectors(
+                        face.userData.initialPosition,
+                        targetPositions[i],
+                        progress
+                    );
+                    
+                    face.rotation.x = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.x,
+                        targetRotations[i].x,
+                        progress
+                    );
+                    face.rotation.y = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.y,
+                        targetRotations[i].y,
+                        progress
+                    );
+                    face.rotation.z = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.z,
+                        targetRotations[i].z,
+                        progress
+                    );
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateUnfold);
+                } else {
+                    animationInProgress = false;
+                }
+            }
+            
+            animateUnfold();
+        }
+        
+        // 展开圆台 - 侧面展开为扇环
+        function unfoldFrustum(color) {
+            animationInProgress = true;
+            isUnfolded = true;
+            
+            const group = new THREE.Group();
+            const material = new THREE.MeshPhongMaterial({ 
+                color: color, 
+                shininess: 100,
+                side: THREE.DoubleSide
+            });
+            
+            const faces = [];
+            
+            // 圆台顶部
+            const topGeometry = new THREE.CircleGeometry(1, 32);
+            const top = new THREE.Mesh(topGeometry, material);
+            top.position.set(0, 1, 0);
+            top.rotation.x = -Math.PI / 2;
+            top.userData.initialPosition = new THREE.Vector3(0, 1, 0);
+            top.userData.initialRotation = new THREE.Euler(-Math.PI/2, 0, 0);
+            faces.push(top);
+            group.add(top);
+            
+            // 圆台底部
+            const bottomGeometry = new THREE.CircleGeometry(1.5, 32);
+            const bottom = new THREE.Mesh(bottomGeometry, material);
+            bottom.position.set(0, -1, 0);
+            bottom.rotation.x = Math.PI / 2;
+            bottom.userData.initialPosition = new THREE.Vector3(0, -1, 0);
+            bottom.userData.initialRotation = new THREE.Euler(Math.PI/2, 0, 0);
+            faces.push(bottom);
+            group.add(bottom);
+            
+            // 圆台侧面 - 扇环
+            const slantHeight = Math.sqrt(0.5*0.5 + 2*2); // 母线长
+            const innerRadius = 1; // 小圆半径
+            const outerRadius = 1.5; // 大圆半径
+            const sectorAngle = (outerRadius - innerRadius) / slantHeight * 2 * Math.PI; // 扇环角度
+            const sideGeometry = createAnnularSectorGeometry(innerRadius, outerRadius, sectorAngle, 32);
+            const side = new THREE.Mesh(sideGeometry, material);
+            side.position.set(0, 0, 0);
+            side.userData.initialPosition = new THREE.Vector3(0, 0, 0);
+            side.userData.initialRotation = new THREE.Euler(0, 0, 0);
+            faces.push(side);
+            group.add(side);
+            
+            // 设置展开后的目标位置
+            const targetPositions = [
+                new THREE.Vector3(0, 2, 0),    // 顶部
+                new THREE.Vector3(0, -2, 0),   // 底部
+                new THREE.Vector3(0, 0, 0)     // 侧面（扇环）
+            ];
+            
+            const targetRotations = [
+                new THREE.Euler(0, 0, 0),      // 顶部
+                new THREE.Euler(0, 0, 0),      // 底部
+                new THREE.Euler(0, 0, 0)       // 侧面
+            ];
+            
+            scene.remove(currentShape);
+            scene.add(group);
+            unfoldedShape = group;
+            
+            const duration = 1500;
+            const startTime = Date.now();
+            
+            function animateUnfold() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                document.getElementById('unfold-progress-bar').style.width = `${progress * 100}%`;
+                
+                for (let i = 0; i < faces.length; i++) {
+                    const face = faces[i];
+                    
+                    face.position.lerpVectors(
+                        face.userData.initialPosition,
+                        targetPositions[i],
+                        progress
+                    );
+                    
+                    face.rotation.x = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.x,
+                        targetRotations[i].x,
+                        progress
+                    );
+                    face.rotation.y = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.y,
+                        targetRotations[i].y,
+                        progress
+                    );
+                    face.rotation.z = THREE.MathUtils.lerp(
+                        face.userData.initialRotation.z,
+                        targetRotations[i].z,
+                        progress
+                    );
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateUnfold);
+                } else {
+                    animationInProgress = false;
+                }
+            }
+            
+            animateUnfold();
+        }
+        
+        // 更新属性显示
+        function updateProperties(shapeType) {
+            const props = shapeProperties[shapeType];
+            document.getElementById('shape-type').textContent = props.name;
+            document.getElementById('vertices').textContent = props.vertices;
+            document.getElementById('faces').textContent = props.faces;
+        }
+        
+        // 设置事件监听
+        function setupEventListeners() {
+            // 几何体选择
+            document.getElementById('shape-selector').addEventListener('change', function(e) {
+                createShape(e.target.value);
+            });
+            
+            // 颜色选择
+            document.getElementById('color-selector').addEventListener('change', function() {
+                const shapeType = document.getElementById('shape-selector').value;
+                createShape(shapeType);
+            });
+            
+            // 显示模式选择
+            document.getElementById('display-mode').addEventListener('change', function() {
+                const shapeType = document.getElementById('shape-selector').value;
+                createShape(shapeType);
+            });
+            
+            // 展开图形
+            document.getElementById('unfold-shape').addEventListener('click', unfoldShape);
+            
+            // 折叠图形
+            document.getElementById('fold-shape').addEventListener('click', foldShape);
+            
+            // 重置视图
+            document.getElementById('reset-view').addEventListener('click', function() {
+                controls.reset();
+            });
+            
+            // 切换旋转
+            document.getElementById('toggle-rotation').addEventListener('click', function() {
+                autoRotate = !autoRotate;
+                controls.autoRotate = autoRotate;
+                this.textContent = autoRotate ? '暂停旋转' : '开始旋转';
+            });
+        }
+        
+        // 窗口大小调整处理
+        function onWindowResize() {
+            const container = document.getElementById('viewer-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+        
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        // AI问答部分
+        async function askAI() {
+            const question = document.getElementById('ai-question').value;
+            const responseDiv = document.getElementById('ai-response');
+            
+            if (!question) {
+                responseDiv.innerHTML = '请输入问题后再提问';
+                return;
+            }
+            
+            responseDiv.innerHTML = '<div class="loading"><div class="spinner"></div> 正在思考中...</div>';
+            
+            try {
+                const appId = '3Sfz4UEMmcTtTlGNRqrPO2GaEMSHAVum';
+                const secretKey = 'SftlgO7JYRRwaBoSZT27sbfAOl78VGy8';
+                
+                const apiUrl = `https://agentapi.baidu.com/assistant/getAnswer?appId=${encodeURIComponent(appId)}&secretKey=${encodeURIComponent(secretKey)}`;
+                
+                const openId = "user_" + Math.random().toString(36).substr(2, 9);
+                
+                const requestBody = {
+                    "message": {
+                        "content": {
+                            "type": "text",
+                            "value": {
+                                "showText": question
+                            }
+                        }
+                    },
+                    "source": appId,
+                    "from": "openapi",
+                    "openId": openId
+                };
+
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody),
+                    signal: controller.signal
+                });
+
+                clearTimeout(timeoutId);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP错误! 状态: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.status === 0 && data.data) {
+                    let answerText = '';
+                    
+                    if (data.data.content && Array.isArray(data.data.content) && data.data.content.length > 0) {
+                        const firstContent = data.data.content[0];
+                        answerText = extractAnswerText(firstContent);
+                    } else if (data.data.text) {
+                        answerText = data.data.text;
+                    } else if (data.data.answer) {
+                        answerText = data.data.answer;
+                    } else {
+                        answerText = '无法解析响应格式，原始数据: ' + JSON.stringify(data.data, null, 2);
+                    }
+                    
+                    if (answerText) {
+                        answerText = processMathFormulas(answerText);
+                        responseDiv.innerHTML = answerText;
+                        safeMathJaxRender(responseDiv);
+                    } else {
+                        responseDiv.innerHTML = '收到响应但无法解析文本内容';
+                    }
+                    
+                } else {
+                    const errorCode = data.status;
+                    let errorMessage = `错误代码 ${errorCode}: `;
+                    
+                    switch(errorCode) {
+                        case 1000:
+                            errorMessage += '参数错误，请检查请求格式';
+                            break;
+                        case 1001:
+                            errorMessage += '服务端内部错误';
+                            break;
+                        case 1002:
+                            errorMessage += '请求频率超限';
+                            break;
+                        case 1006:
+                            errorMessage += '智能体服务已下线';
+                            break;
+                        case 1115:
+                            errorMessage += '智能体请求数量超限（每日500次）';
+                            break;
+                        case 1116:
+                            errorMessage += '密钥校验失败，请检查App ID和Secret Key';
+                            break;
+                        default:
+                            errorMessage += data.message || '未知错误';
+                    }
+                    
+                    responseDiv.innerHTML = errorMessage;
+                }
+                
+            } catch (error) {
+                let errorMsg = '请求失败: ';
+                if (error.name === 'AbortError') {
+                    errorMsg += '请求超时，请稍后重试';
+                } else if (error.name === 'TypeError') {
+                    errorMsg += '网络错误或CORS问题，请检查浏览器控制台';
+                } else {
+                    errorMsg += error.message;
+                }
+                
+                responseDiv.innerHTML = errorMsg;
+                provideFallbackAnswer(question, responseDiv);
+            }
+        }
+
+        function extractAnswerText(content) {
+            if (content.data) {
+                if (content.data.text) return content.data.text;
+                if (content.data.value) return content.data.value;
+                if (content.data.content) return content.data.content;
+                if (typeof content.data === 'string') return content.data;
+            }
+            
+            if (typeof content === 'string') return content;
+            
+            const deepSearch = (obj) => {
+                for (let key in obj) {
+                    if (obj.hasOwnProperty(key)) {
+                        if (typeof obj[key] === 'string' && obj[key].length > 10) {
+                            return obj[key];
+                        } else if (typeof obj[key] === 'object') {
+                            const result = deepSearch(obj[key]);
+                            if (result) return result;
+                        }
+                    }
+                }
+                return null;
+            };
+            
+            return deepSearch(content) || '无法提取有效回答内容';
+        }
+
+        function processMathFormulas(text) {
+            // 保留所有LaTeX命令的原始格式
+            text = text.replace(/\\(.*?)\\/g, '\\\\($1\\\\)');
+            text = text.replace(/\\\[(.*?)\\\]/g, '\\\\[$1\\\\]');
+            
+            // 特殊处理常见数学命令
+            const specialCommands = [
+                'frac', 'sqrt', 'sin', 'cos', 'tan', 'log', 'ln', 'lim',
+                'sum', 'int', 'prod', 'infty', 'times', 'div', 'pm', 'neq',
+                'leq', 'geq', 'approx', 'equiv', 'rightarrow', 'Rightarrow'
+            ];
+            
+            specialCommands.forEach(cmd => {
+                const regex = new RegExp(`\\\\${cmd}(?![a-zA-Z])`, 'g');
+                text = text.replace(regex, '\\\\$&');
+            });
+            
+            return text;
+        }
+
+        function safeMathJaxRender(element) {
+            if (window.MathJax) {
+                if (MathJax.typesetPromise) {
+                    MathJax.typesetPromise([element])
+                        .catch(err => console.log('MathJax渲染错误:', err));
+                } else if (MathJax.Hub) {
+                    MathJax.Hub.Queue(["Typeset", MathJax.Hub, element]);
+                } else {
+                    setTimeout(() => {
+                        if (MathJax.typesetPromise) {
+                            MathJax.typesetPromise([element]);
+                        }
+                    }, 1000);
+                }
+            }
+        }
+
+        function provideFallbackAnswer(question, responseDiv) {
+            const fallbackAnswers = {
+                '三角形面积公式': '三角形的面积公式是：$S = \\frac{1}{2} \\times \\text{底} \\times \\text{高}$。对于已知三边长的三角形，可以使用海伦公式：$S = \\sqrt{p(p-a)(p-b)(p-c)}$，其中$p$是半周长，$p=\\frac{a+b+c}{2}$。',
+                '勾股定理是什么？': '勾股定理指出：在直角三角形中，两条直角边的平方和等于斜边的平方。公式为：$a^2 + b^2 = c^2$，其中$c$是斜边，$a$和$b$是直角边。',
+                '什么是黄金分割？': '黄金分割是指将整体一分为二，较大部分与整体部分的比值等于较小部分与较大部分的比值，其比值约为$0.618$。这个比例被认为是最具美感的比例。',
+                '什么是斐波那契数列？': '斐波那契数列由$0$和$1$开始，之后的每个数都是前两个数之和：$0, 1, 1, 2, 3, 5, 8, 13, 21, 34\\dots$',
+                '圆的面积公式是什么？': '圆的面积公式是 $S = \\pi r^2$，其中$S$表示面积，$r$表示圆的半径，$\\pi$是圆周率约等于$3.14159$。',
+                '二次方程求根公式是什么？': '对于一元二次方程 $ax^2 + bx + c = 0$，求根公式为：$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$',
+                '双曲线的渐近线公式': '双曲线的渐近线公式：<br>1. 焦点在x轴上的双曲线：$y = \\pm\\frac{b}{a}x$<br>2. 焦点在y轴上的双曲线：$y = \\pm\\frac{a}{b}x$',
+                '正弦定理公式': '正弦定理：在任意三角形$ABC$中，边长与对角的正弦值成正比：$\\frac{a}{\\sin A} = \\frac{b}{\\sin B} = \\frac{c}{\\sin C} = 2R$，其中$R$是外接圆半径。',
+                '余弦定理公式': '余弦定理：在任意三角形$ABC$中，$c^2 = a^2 + b^2 - 2ab\\cdot\\cos C$。当$C=90^\\circ$时，余弦定理就变成了勾股定理。'
+            };
+            
+            if (fallbackAnswers[question]) {
+                const fallbackDiv = document.createElement('div');
+                fallbackDiv.style.marginTop = '15px';
+                fallbackDiv.style.padding = '10px';
+                fallbackDiv.style.backgroundColor = '#e7f3ff';
+                fallbackDiv.style.borderRadius = '4px';
+                
+                // 使用处理后的LaTeX格式
+                const processedAnswer = processMathFormulas(fallbackAnswers[question]);
+                fallbackDiv.innerHTML = `<strong>智能体暂时无法连接，这是备用回答:</strong><br>${processedAnswer}`;
+                
+                responseDiv.innerHTML = '';
+                responseDiv.appendChild(fallbackDiv);
+                safeMathJaxRender(responseDiv);
+            } else {
+                const fallbackDiv = document.createElement('div');
+                fallbackDiv.style.marginTop = '15px';
+                fallbackDiv.style.padding = '10px';
+                fallbackDiv.style.backgroundColor = '#fff3cd';
+                fallbackDiv.style.borderRadius = '4px';
+                fallbackDiv.innerHTML = `<strong>提示:</strong> 网络连接问题，请检查网络后重试。您可以尝试询问：勾股定理、三角形面积公式、圆的面积公式等数学问题。`;
+                responseDiv.appendChild(fallbackDiv);
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                askAI();
+            }
+        }
+
+        // 初始化
+        window.onload = function() {
+            initThree();
+        };
+    </script>
+</body>
+</html>
